@@ -373,6 +373,12 @@ async function post(routes, p, obj) {
     '未声明: ' + JSON.stringify(undeclared) + ' | 用到的: ' + JSON.stringify(usedCaps))
   const cachePath = NS.__test.catalogFile()
   ok('目录缓存文件写到了 DATA_DIR 下', fs.existsSync(cachePath), cachePath)
+  // 防漂移：面板显示的版本必须等于 package.json 的版本（0.3.4 曾把常量写死成 0.3.3）
+  {
+    const pkgVer = JSON.parse(fs.readFileSync(path.join(path.dirname(SRC), '..', 'package.json'), 'utf8')).version
+    ok('BUILD_VERSION 与 package.json 版本一致', NS.__test.BUILD_VERSION === pkgVer,
+      NS.__test.BUILD_VERSION + ' vs ' + pkgVer)
+  }
   ok('缓存路径落在 bailian-balance 目录内',
     path.basename(path.dirname(cachePath)) === 'bailian-balance', cachePath)
   let cacheJson = null
