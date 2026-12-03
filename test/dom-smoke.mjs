@@ -21,8 +21,16 @@ function mkNode(tag) {
     querySelector(sel) { return n.querySelectorAll(sel)[0] || null },
     querySelectorAll(sel) {
       const out = []
-      const attr = /^\[([a-z-]+)\]$/.exec(sel)
-      const walk = (x) => { for (const c of x.children) { if (attr && c[attr[1]] != null) out.push(c); walk(c) } }
+      // 两种形式：[attr] 与 [attr="value"]（后者用于 data-ak="label" 这类精确取）
+      const m1 = /^\[([a-z-]+)\]$/.exec(sel)
+      const m2 = /^\[([a-z-]+)="([^"]*)"\]$/.exec(sel)
+      const walk = (x) => {
+        for (const c of x.children) {
+          if (m1 && c[m1[1]] != null) out.push(c)
+          else if (m2 && String(c[m2[1]]) === m2[2]) out.push(c)
+          walk(c)
+        }
+      }
       walk(n)
       out.forEach((c) => { c.parentNode = n })
       return out
@@ -37,7 +45,7 @@ function mkNode(tag) {
     set(v) {
       html = String(v == null ? '' : v)
       n.children = n.children.filter((c) => !c.__synthetic)
-      for (const m of html.matchAll(/data-(tab|act|acc)="([^"]+)"/g)) {
+      for (const m of html.matchAll(/data-(tab|act|acc|acct|acctcard|ak)="([^"]+)"/g)) {
         const c = mkNode('span')
         c['data-' + m[1]] = m[2]
         c.__synthetic = true
@@ -66,6 +74,10 @@ const document = {
   addEventListener(t, fn) { (docListeners[t] = docListeners[t] || []).push(fn) },
   removeEventListener() {}, activeElement: null,
   getElementById(id) { return byId[id] || null },
+  // 真实浏览器 document 上也有这两个：产品代码在"保存设置"时用 document.querySelectorAll
+  // 扫账号卡片，桩子不补就会 TypeError。
+  querySelector(sel) { return document.body.querySelectorAll(sel)[0] || null },
+  querySelectorAll(sel) { return document.body.querySelectorAll(sel) },
 }
 // 像浏览器那样向 document 派发事件（点外部关闭必须真派发才测得出来）
 function fireDoc(type, target) {
@@ -101,7 +113,26 @@ const STATE = {
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              coupons: [{ no: '000000000000', name: '示例代金券（合成数据）', balance: '123.45', nominal: '300.00', currency: 'CNY', status: 'Available', daysLeft: 365, end: '2027-10-20T03:00:00Z', scope: '通用（不适用商品名单除外）' }],
   },
   tpm: { ok: true, total: 356, items: [{ model: 'qwen3.8-flash', usageLimit: 123456, usageField: 'total_tokens', usagePeriodSec: 6, requestLimit: null }] },
-  config: { models: ['qwen3.8-flash'], prices: {}, bss: { enabled: true, idRef: 'BSS_ACCESS_KEY_ID' }, widget: {} },
+  config: {
+    models: ['qwen3.8-flash'], prices: {}, bss: { enabled: true, idRef: 'BSS_ACCESS_KEY_ID' }, widget: {},
+    accounts: [
+      { id: 'main', label: '主账号', enabled: true, keyRef: 'ALIYUN_DASHSCOPE_API_KEY',
+        bss: { enabled: true, idRef: 'BSS_ACCESS_KEY_ID', secretRef: 'BSS_ACCESS_KEY_SECRET' } },
+      { id: 'acc2', label: '备用账号', enabled: true, keyRef: 'DASHSCOPE_KEY_B',
+        bss: { enabled: true, idRef: 'BSS_ID_B', secretRef: 'BSS_SECRET_B' } },
+    ],
+    activeAccount: 'main',
+  },
+  // —— 多账号（宿主 buildState 产出）——
+  accounts: [
+    { id: 'main', label: '主账号', cached: false, tpmOk: true,
+      bss: { ok: true, code: '', couponSum: 123.45, couponCount: 1, coupons: [], balance: null } },
+    { id: 'acc2', label: '备用账号', cached: false, tpmOk: true,
+      bss: { ok: true, code: '', couponSum: 45.2, couponCount: 1, coupons: [], balance: null } },
+  ],
+  activeAccount: 'main',
+  accountCount: 2,
+  freeTierOwnerHint: '控制台登录态只对应一个账号，切换账号不会切换它；其余账号的免费额度需各自登录控制台才看得到',
   consoleLoggedIn: true, blPath: 'C:/x/bailian.mjs', priceConfigured: 0,
 }
 let posted = []
@@ -233,7 +264,40 @@ setTimeout(() => {
     ok('模型拆分用 5 列表格（含「缓存读」表头）', /dshbl-g5/.test(seen.live) && /缓存读/.test(seen.live))
     ok('设置页含模式/停靠边/宽度控件', /dshbl-mode/.test(seen.cfg) && /dshbl-edge/.test(seen.cfg) && /dshbl-width/.test(seen.cfg))
 
+    // —— 多账号：断言渲染产物，不是断言我自己构造的输入 ——
+    // 用 data-acct 计数：class 里的 dshbl-accbar 会骗过前缀匹配（踩过）
+    ok('余额页出现账号切换条（2 个账号）', (seen.bss.match(/data-acct=/g) || []).length === 2,
+      '找到 ' + (seen.bss.match(/data-acct=/g) || []).length + ' 个')
+    ok('切换条标出当前账号', /dshbl-accb on/.test(seen.bss))
+    ok('切换条显示每个账号的券余额', /123\.45/.test(seen.bss) && /45\.2/.test(seen.bss))
+    ok('余额页有账号汇总表与合计', /已绑定 2 个账号/.test(seen.bss) && /券合计/.test(seen.bss))
+    // 这条是给用户看的诚实提示：券不能跨账号合并
+    ok('合计处注明券不能跨账号合并', /不能跨账号合并/.test(seen.bss))
+    ok('设置页按账号渲染卡片', (seen.cfg.match(/data-acctcard=/g) || []).length === 2,
+      '找到 ' + (seen.cfg.match(/data-acctcard=/g) || []).length + ' 张')
+    ok('账号卡片带 keyRef/idRef/secretRef 三个引用名',
+      (seen.cfg.match(/data-ak="keyRef"/g) || []).length === 2 &&
+      (seen.cfg.match(/data-ak="idRef"/g) || []).length === 2 &&
+      (seen.cfg.match(/data-ak="secretRef"/g) || []).length === 2)
+    ok('非当前账号有「设为当前」按钮', /data-act="acctcur"/.test(seen.cfg))
+    ok('设置页有新增账号入口', /data-act="accadd"/.test(seen.cfg))
+    ok('免费额度页带归属提示（多账号时）', /需各自登录控制台/.test(seen.free))
+
     // —— Task 3：强调色预设与原生调色板 ——
+    // —— 多账号切换动作 ——
+    drawer.innerHTML = ''
+    tabs.filter((n) => n['data-tab'] === 'bss')[0].onclick()
+    const accts = drawer.querySelectorAll('[data-acct]')
+    ok('切换条节点可点击（2 个）', accts.length === 2, String(accts.length))
+    const postedBefore = posted.length
+    if (accts[1] && accts[1].onclick) accts[1].onclick()
+    ok('点第二个账号会发出配置更新', posted.length > postedBefore,
+      postedBefore + ' -> ' + posted.length)
+    ok('切换写的是 activeAccount 而不是强调色',
+      (posted[posted.length - 1] || {}).activeAccount === 'acc2' &&
+      !('widget' in (posted[posted.length - 1] || {})),
+      JSON.stringify(posted[posted.length - 1] || {}))
+
     ok('设置页有 5 个预设色块（含原版蓝）', (seen.cfg.match(/data-acc=/g) || []).length === 5,
       '找到 ' + (seen.cfg.match(/data-acc=/g) || []).length + ' 个')
     ok('设置页有原生调色板', /type="color"/.test(seen.cfg) && /id="dshbl-acc"/.test(seen.cfg))
@@ -260,6 +324,12 @@ setTimeout(() => {
       ok('设置页有 firstRun 下拉', /id="dshbl-firstrun"/.test(seen.cfg))
       ok('保存不会丢掉已有的 mode/edge', last.widget && 'mode' in last.widget && 'edge' in last.widget,
         JSON.stringify(last.widget || {}))
+      // 多账号：保存必须把界面上的账号列表一起提交，否则改引用名等于没改
+      ok('保存带回 accounts 数组（2 个）', Array.isArray(last.accounts) && last.accounts.length === 2,
+        JSON.stringify((last.accounts || []).length))
+      ok('保存带回每个账号的引用名',
+        Array.isArray(last.accounts) && last.accounts.every((a) => 'keyRef' in a && a.bss && 'idRef' in a.bss),
+        JSON.stringify(last.accounts || null))
     }, 40)
 
     // Esc 关闭
@@ -335,7 +405,7 @@ setTimeout(() => {
         /AliyunBSSReadOnlyAccess/.test(bMode))
       ok('向导第2步说明密钥只显示一次', /只显示一次|仅显示一次|立即保存/.test(bMode))
       // —— 用户反馈#1 收尾：自动发现失败时能在设置里手填凭据名 ——
-      ok('设置页有 API Key 凭据名字段', /id="dshbl-keyref"/.test(seen.cfg))
+      // 「API Key 凭据名」输入框已被「账号卡片」取代（见下方多账号断言）
     // —— 用户反馈：模型与单价自动识别，且可由使用者决定是否检测 ——
     ok('设置页有自动识别开关', /id="dshbl-auto"/.test(seen.cfg) && /自动识别/.test(seen.cfg))
     ok('设置页标出模型来源（自动/手动）', /手动|自动/.test(seen.cfg) && /qwen3\.8-max/.test(seen.cfg))

@@ -16,17 +16,33 @@
     // 引用它 = 面板永远跟当前主题同色系、同字体，不会出现"插件自成一派"的割裂。
     '.' + P + '-drawer,.' + P + '-panel,.' + P + '-pill,.' + P + '-handle{',
     '--base:var(--dsw-alias-bg-base,rgb(21,21,23));',
-    '--surf:var(--dsw-alias-bg-layer-1,rgb(35,35,36));',
-    '--raise:var(--dsw-alias-bg-layer-2,rgb(44,44,46));',
-    '--raise2:var(--dsw-alias-bg-layer-3,rgb(53,54,56));',
-    '--line:var(--dsw-alias-border-l1,rgba(255,255,255,.06));',
-    '--line2:var(--dsw-alias-border-l2,rgba(255,255,255,.12));',
-    '--line3:var(--dsw-alias-border-l3,rgba(255,255,255,.16));',
-    '--hover:var(--dsw-alias-interactive-bg-hover,rgba(255,255,255,.08));',
     '--txt:var(--dsw-alias-label-primary,#f9fafb);',
     '--txt2:var(--dsw-alias-label-secondary,#cfd3d6);',
+    // 浅色主题的坑（实测 2026-11-22，值取自 dsh-client-ui-theme/lib/client.js）：
+    //   bg-layer-1/2/3 三个层级值**全是 #fff**，border-l1 只有 4% 黑，
+    //   label-dimmed 是 #e1e5ee（压在白底上对比度仅 1.26:1）。
+    // 直接引用它们 = 浅色下既没有层次、最弱那档字也看不见。
+    // 改法：以文字色为基准往底色/透明方向混合 —— 两套主题下都单调正确，
+    // 也不再依赖宿主是否给了有区分度的层级色。前一行是给老引擎的兜底。
+    '--surf:var(--dsw-alias-bg-layer-1,#232324);',
+    '--surf:color-mix(in srgb,var(--txt) 4%,var(--base));',
+    '--raise:var(--dsw-alias-bg-layer-2,#2c2c2e);',
+    '--raise:color-mix(in srgb,var(--txt) 7%,var(--base));',
+    '--raise2:var(--dsw-alias-bg-layer-3,#353638);',
+    '--raise2:color-mix(in srgb,var(--txt) 11%,var(--base));',
+    '--hover:var(--dsw-alias-interactive-bg-hover,#ffffff14);',
+    '--hover:color-mix(in srgb,var(--txt) 6%,var(--base));',
+    '--line:var(--dsw-alias-border-l1,rgba(255,255,255,.06));',
+    '--line:color-mix(in srgb,var(--txt) 13%,transparent);',
+    '--line2:var(--dsw-alias-border-l2,rgba(255,255,255,.12));',
+    '--line2:color-mix(in srgb,var(--txt) 22%,transparent);',
+    '--line3:var(--dsw-alias-border-l3,rgba(255,255,255,.16));',
+    '--line3:color-mix(in srgb,var(--txt) 32%,transparent);',
+    // 弱化文字两档：只往 secondary 与底色之间取，不碰 dimmed
     '--dim:var(--dsw-alias-label-tertiary,#adb2b8);',
-    '--dim3:var(--dsw-alias-label-dimmed,rgb(67,69,74));',
+    '--dim:var(--txt2);',
+    '--dim3:var(--dsw-alias-label-secondary,#cfd3d6);',
+    '--dim3:color-mix(in srgb,var(--txt2) 92%,var(--base));',
     '--ok:var(--dsw-alias-state-success-primary,rgb(34,197,94));',
     '--warn:var(--dsw-alias-state-warn-primary,rgb(245,158,11));',
     '--bad:var(--dsw-alias-state-error-primary,rgb(242,90,90));',
@@ -60,8 +76,8 @@
     '.' + P + '-hamt{writing-mode:horizontal-tb;display:flex;align-items:baseline;gap:3px;padding:3px 5px;',
     'border-radius:6px;background:var(--acc-12);border:1px solid var(--acc-28)}',
     '.' + P + '-hamt b{font-weight:600;color:var(--acc);font-size:12px;letter-spacing:0;font-variant-numeric:tabular-nums}',
-    '.' + P + '-hamt i{font-style:normal;color:var(--acc-lo);font-size:8.5px;letter-spacing:.08em}',
-    '.' + P + '-hsub{writing-mode:horizontal-tb;font-size:9px;color:var(--dim3);letter-spacing:.06em}',
+    '.' + P + '-hamt i{font-style:normal;color:var(--dim);font-size:9.5px;letter-spacing:.06em}',
+    '.' + P + '-hsub{writing-mode:horizontal-tb;font-size:10px;color:var(--dim3);letter-spacing:.04em}',
     // —— 抽屉：实色底，无 backdrop-filter ——
     '.' + P + '-drawer{position:fixed;top:48px;bottom:12px;right:0;z-index:2147483001;overflow:auto;',
     'padding:0 18px 24px;transform:translateX(103%);opacity:0;pointer-events:none;',
@@ -78,7 +94,7 @@
     '.' + P + '-hz{height:1px;margin:0 -18px 16px;background:var(--line)}',
     '.' + P + '-drawer::-webkit-scrollbar{width:10px}',
     '.' + P + '-drawer::-webkit-scrollbar-thumb{background:var(--line2);border-radius:8px;border:3px solid transparent;background-clip:padding-box}',
-    '.' + P + '-drawer::-webkit-scrollbar-thumb:hover{background:#3A4553;background-clip:padding-box;border:3px solid transparent}',
+    '.' + P + '-drawer::-webkit-scrollbar-thumb:hover{background:var(--line3);background-clip:padding-box;border:3px solid transparent}',
     '.' + P + '-drawer::-webkit-scrollbar-track{background:transparent}',
     // —— 头部 ——
     '.' + P + '-hd{position:relative;padding-right:46px;padding-top:16px}',
@@ -88,9 +104,11 @@
     '.' + P + '-x:hover{color:var(--txt);background:var(--raise);border-color:var(--line2)}',
     '.' + P + '-hd h4{margin:0;font:500 13.5px/1.4 var(--sans);letter-spacing:.01em;display:flex;align-items:center;gap:10px;color:var(--txt)}',
     '.' + P + '-mark{width:9px;height:9px;border-radius:50%;flex:0 0 auto;background:var(--acc);box-shadow:0 0 0 3px var(--acc-12),0 0 14px var(--acc-28)}',
-    '.' + P + '-meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;font:10.5px/1.6 var(--sans);letter-spacing:0;text-transform:none;color:var(--dim3)}',
+    '.' + P + '-meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;font:11px/1.6 var(--sans);letter-spacing:0;text-transform:none;color:var(--dim3)}',
     '.' + P + '-meta span:not(:first-child):before{content:"";display:inline-block;width:1px;height:9px;background:var(--line2);margin-right:10px;vertical-align:-1px}',
-    '.' + P + '-chip.v{color:var(--acc-lo)}',
+    // 版本号曾用 --acc-lo（强调色压暗 40%）：浅色下像超链接、深色下只有 1.43:1。
+    // 它只是元信息，归入灰阶更协调，也更清楚。
+    '.' + P + '-chip.v{color:var(--dim)}',
     '.' + P + '-acts{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}',
     // —— 摘要三行：不用卡片容器，靠留白与基线对齐建立层级 ——
     '.' + P + '-sum{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:0;margin:16px 0 4px;align-items:start}',
@@ -102,17 +120,34 @@
     '.' + P + '-v.acc{color:var(--acc)}',
     '.' + P + '-mets{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 14px}',
     '.' + P + '-met{background:var(--surf);border-radius:var(--r);padding:8px 10px;min-width:0}',
-    '.' + P + '-mk{display:block;font-size:10.5px;line-height:1.4;color:var(--dim);margin-bottom:3px}',
+    '.' + P + '-mk{display:block;font-size:11px;line-height:1.4;color:var(--dim);margin-bottom:3px}',
     '.' + P + '-met b{display:block;font:600 13.5px/1.35 var(--sans);font-variant-numeric:tabular-nums;',
     'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--txt)}',
     '.' + P + '-track.slim{display:block;height:2px;margin-top:7px}',
+    // —— 多账号切换条 ——
+    '.' + P + '-accbar{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}',
+    '.' + P + '-accb{display:flex;align-items:center;gap:7px;padding:4px 11px;border-radius:999px;',
+    'border:1px solid var(--line);background:var(--surf);color:var(--dim);',
+    'font:11px/1.5 var(--sans);cursor:pointer;user-select:none;',
+    'transition:background var(--dur),color var(--dur),border-color var(--dur)}',
+    '.' + P + '-accb:hover{color:var(--txt2);border-color:var(--line2)}',
+    '.' + P + '-accb b{font-weight:600;font-variant-numeric:tabular-nums;color:var(--txt2)}',
+    '.' + P + '-accb.on{background:var(--raise);color:var(--txt);border-color:var(--line3)}',
+    '.' + P + '-accb.on b{color:var(--acc)}',
+    '.' + P + '-accb.bad{border-color:rgba(242,90,90,.45)}',
+    '.' + P + '-accb.bad b{color:var(--bad)}',
+    '.' + P + '-acct{margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--surf)}',
+    '.' + P + '-acct.on{border-color:var(--line3)}',
+    '.' + P + '-accthd{display:flex;align-items:center;gap:8px;margin-bottom:7px;flex-wrap:wrap}',
+    '.' + P + '-acctref{display:grid;grid-template-columns:1fr 1fr;gap:6px}',
+    '.' + P + '-acctsec{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}',
     '.' + P + '-sumrow{display:flex;align-items:baseline;gap:8px;min-width:0}',
     '.' + P + '-k{display:block;font:400 11px/1.5 var(--sans);letter-spacing:0;text-transform:none;',
     'color:var(--dim);margin-bottom:2px}',
     '.' + P + '-sumrow b{font:600 20px/1.15 var(--sans);letter-spacing:-.01em;',
     'font-variant-numeric:tabular-nums;color:var(--txt)}',
     '.' + P + '-sumrow b.acc{color:var(--acc)}',
-    '.' + P + '-u{display:block;font-size:10.5px;line-height:1.5;color:var(--dim3);margin-top:2px;',
+    '.' + P + '-u{display:block;font-size:11px;line-height:1.5;color:var(--dim3);margin-top:2px;',
     'white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.' + P + '-sumrow em{font-style:normal;font:400 12px/1 var(--sans);color:var(--dim);',
     'font-variant-numeric:tabular-nums}',
@@ -129,7 +164,8 @@
     'flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--dim);cursor:pointer;',
     'white-space:nowrap;position:relative;transition:color var(--dur),background var(--dur)}',
     '.' + P + '-tab:hover{color:var(--txt2)}',
-    '.' + P + '-tab.on{color:var(--txt);background:var(--raise);box-shadow:0 .5px 0 rgba(0,0,0,.18)}',
+    '.' + P + '-tab.on{color:var(--txt);background:var(--raise);',
+    'box-shadow:0 .5px 2px rgba(0,0,0,.10),0 0 0 .5px var(--line2)}',
     '.' + P + '-tab.on:after{display:none}',
     '.' + P + '-body{animation:' + P + '-in .2s var(--ease)}',
     '@keyframes ' + P + '-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}',
@@ -137,11 +173,11 @@
     '.' + P + '-pill{position:fixed;left:16px;bottom:16px;z-index:2147483000;display:flex;align-items:center;gap:9px;',
     'padding:8px 14px;border-radius:999px;font:11.5px/1.5 var(--tech);letter-spacing:.04em;cursor:pointer;',
     'background:var(--surf);color:var(--txt);border:1px solid var(--line);user-select:none;max-width:min(52vw,560px);',
-    'box-shadow:0 10px 30px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.04)}',
+    'box-shadow:var(--elev-soft)}',
     '.' + P + '-pill:hover{border-color:var(--line2)}',
     '.' + P + '-pill b{font-weight:600;color:var(--acc);font-variant-numeric:tabular-nums}',
     '.' + P + '-panel{position:fixed;left:16px;bottom:56px;z-index:2147483001;width:640px;max-width:calc(100vw - 32px);',
-    'max-height:min(78vh,760px);overflow:auto;border-radius:var(--r2);border:.5px solid var(--line);background:var(--base);',
+    'max-height:min(78vh,760px);overflow:auto;border-radius:var(--r2);border:1px solid var(--line);background:var(--base);',
     'color:var(--txt);font:12.5px/1.7 var(--sans);box-shadow:var(--elev-soft);padding:16px 18px;',
     'animation:dshbl-panel-in .26s var(--ease) both}',
     // 出场：JS 挂上 closing 类，动画放完再移除节点
@@ -181,7 +217,7 @@
     // 代金券：实色卡 + 顶部渐隐酸黄线 + 大额酸黄读数
     '.' + P + '-ticket{position:relative;background:transparent;border:0;border-top:.5px solid var(--line);',
     'border-radius:0;',
-    'padding:15px 16px;margin:12px 0;overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}',
+    'padding:15px 16px;margin:12px 0;overflow:hidden;box-shadow:var(--elev-panel)}',
     '.' + P + '-ticket:before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,var(--acc-40),transparent)}',
     '.' + P + '-tkt-hd{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:12.5px;font-weight:500;color:var(--txt)}',
     '.' + P + '-tkt-big{font:400 32px/1.1 var(--tech);letter-spacing:-.02em;margin-top:12px;color:var(--acc);font-variant-numeric:tabular-nums}',
@@ -191,7 +227,7 @@
     '.' + P + '-btn{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:8px;',
     'border:1px solid var(--line2);background:var(--raise);color:var(--txt2);font:500 10.5px/1.6 var(--tech);',
     'letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:all var(--dur)}',
-    '.' + P + '-btn:hover{background:var(--raise2);border-color:#3A4553;color:var(--txt)}',
+    '.' + P + '-btn:hover{background:var(--raise2);border-color:var(--line3);color:var(--txt)}',
     '.' + P + '-btn:active{transform:translateY(1px)}',
     '.' + P + '-btn.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-on);font-weight:600}',
     '.' + P + '-btn.pri:hover{background:var(--acc-hi);border-color:var(--acc-hi);color:var(--acc-on)}',
@@ -216,7 +252,7 @@
     'code.' + P + '-code{background:var(--raise);padding:1px 6px;border-radius:5px;font-family:var(--tech);font-size:11px;',
     'user-select:all;color:var(--acc-hi);border:1px solid var(--line2)}',
     '.' + P + '-in{width:100%;box-sizing:border-box;padding:7px 10px;border-radius:8px;border:1px solid var(--line2);',
-    'background:#06080C;color:var(--txt);font:12px var(--tech);transition:border-color var(--dur),box-shadow var(--dur)}',
+    'background:var(--surf);color:var(--txt);font:12px var(--tech);transition:border-color var(--dur),box-shadow var(--dur)}',
     '.' + P + '-in:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-12)}',
     '@media (prefers-reduced-motion:reduce){.' + P + '-drawer,.' + P + '-bar i,.' + P + '-btn,.' + P + '-tab,.' + P + '-handle,.' + P + '-body{transition:none}',
     '.' + P + '-panel,.' + P + '-panel.closing,.' + P + '-body{animation:none}',
@@ -296,7 +332,12 @@
     return '\n.' + P + '-drawer,.' + P + '-panel,.' + P + '-pill,.' + P + '-handle{' +
       '--acc:' + a + ';--acc-hi:' + shade(a, 0.18) + ';--acc-lo:' + shade(a, -0.40) + ';' +
       '--acc-12:' + rgba(a, 0.12) + ';--acc-28:' + rgba(a, 0.28) + ';--acc-40:' + rgba(a, 0.40) + ';' +
-      '--acc-on:' + on + '}'
+      '--acc-on:' + on + '}' +
+      // --acc-lo 是"压暗 40%"的强调色：浅色底上合适，深色底上会暗到看不见（实测 1.43:1）。
+      // 深色主题下反过来提亮，任何仍引用它的地方都保持可读。
+      '\nbody[data-ds-dark-theme] .' + P + '-drawer,body[data-ds-dark-theme] .' + P + '-panel,' +
+      'body[data-ds-dark-theme] .' + P + '-pill,body[data-ds-dark-theme] .' + P + '-handle{' +
+      '--acc-lo:' + shade(a, 0.22) + '}'
   }
   function applyAccent(hex) {
     accentNow = clampAccent(hex)
@@ -560,6 +601,49 @@
       + '<span class="' + P + '-btn" data-act="tabcfg" title="打开设置">⚙ 设置</span>'
       + '</div></div>'
   }
+  // 多账号切换条：一眼看到每个账号的券余额，点一下就切
+  // 注意属性名用 data-acct —— data-acc 已被「强调色」占用（见 wire()）
+  function accountBar(st) {
+    var list = (st && st.accounts) || []
+    if (list.length < 2) return ''
+    var h = '<div class="' + P + '-accbar">'
+    list.forEach(function (a) {
+      var bs = a.bss || {}
+      var on = a.id === (st.activeAccount || '')
+      var val = bs.ok ? money(bs.couponSum) : '异常'
+      var tip = bs.ok ? '切换到「' + a.label + '」' : (bs.error || bs.code || '该账号取数失败')
+      h += '<span class="' + P + '-accb' + (on ? ' on' : '') + (bs.ok ? '' : ' bad') + '"'
+        + ' data-acct="' + esc(a.id) + '" title="' + esc(tip) + '">'
+        + '<span>' + esc(a.label) + '</span><b>' + esc(val) + '</b></span>'
+    })
+    return h + '</div>'
+  }
+
+  // 账户余额页顶部：所有账号横向汇总。券不能跨账号合并，所以合计要标注清楚
+  function accountTable(st) {
+    var list = (st && st.accounts) || []
+    if (list.length < 2) return ''
+    var total = 0, hasAny = false
+    list.forEach(function (a) { var b = a.bss || {}; if (b.ok && b.couponSum != null) { total += Number(b.couponSum) || 0; hasAny = true } })
+    var h = '<div class="' + P + '-sec">已绑定 ' + list.length + ' 个账号'
+      + (hasAny ? ' · 券合计 ' + money(total) : '') + '</div>'
+      + '<div class="' + P + '-note">代金券<b>不能跨账号合并使用</b>，合计只作参考；每个账号各自抵扣自己的账单。</div>'
+      + '<div class="' + P + '-grid"><b>账号</b><b class="' + P + '-num">券余额</b>'
+      + '<b class="' + P + '-num">券数</b><b class="' + P + '-num">状态</b>'
+      + '<div class="' + P + '-rule"></div>'
+    list.forEach(function (a) {
+      var b = a.bss || {}
+      var on = a.id === (st.activeAccount || '')
+      var state = b.ok ? (b.code ? b.code : '正常') : (b.code || '失败')
+      h += '<span' + (on ? ' style="font-weight:600;color:var(--txt)"' : '') + '>'
+        + esc(a.label) + (on ? ' ·当前' : '') + '</span>'
+        + '<span class="' + P + '-num">' + (b.ok ? money(b.couponSum) : '—') + '</span>'
+        + '<span class="' + P + '-num">' + (b.couponCount == null ? '—' : b.couponCount) + '</span>'
+        + '<span class="' + P + '-num" style="color:' + (b.ok ? 'var(--dim)' : 'var(--bad)') + '">' + esc(state) + '</span>'
+    })
+    return h + '</div>'
+  }
+
   function summary() {
     var st = state || {}, t = st.today || {}, b = st.bss || {}
     var cp = couponSum(st), fw = freeWorst(st)
@@ -697,6 +781,7 @@
     var s = state || {}, ft = s.freeTier || {}
     if (!ft.ok) {
       var h = '<div class="' + P + '-sec">新人免费额度</div>'
+        + (s.freeTierOwnerHint ? '<div class="' + P + '-note">' + esc(s.freeTierOwnerHint) + '</div>' : '')
       if (ft.code === 'NO_CONSOLE_LOGIN') {
         h += '<div class="' + P + '-note">查免费额度必须走<b>百炼控制台登录态</b>——DashScope 的 <code class="' + P + '-code">sk-</code> key 打这个网关会被拒（实测返回 <code class="' + P + '-code">BailianGateway.Login.NotLogined</code>）。一次登录即可长期生效：'
           + '<div style="margin-top:8px">① 终端里装一次官方 CLI：<code class="' + P + '-code">npm i -g bailian-cli</code></div>'
@@ -711,7 +796,8 @@
       if (ft.items && ft.items.length) h += table(ft.items)
       return h
     }
-    return '<div class="' + P + '-sec">新人免费额度（' + ft.items.length + ' 个模型 · 账号 ' + esc((ft.account || {}).region) + '/' + esc((ft.account || {}).site) + '）</div>'
+    return (s.freeTierOwnerHint ? '<div class="' + P + '-note">' + esc(s.freeTierOwnerHint) + '</div>' : '')
+      + '<div class="' + P + '-sec">新人免费额度（' + ft.items.length + ' 个模型 · 账号 ' + esc((ft.account || {}).region) + '/' + esc((ft.account || {}).site) + '）</div>'
       + table(ft.items)
       + (ft.items.length ? '' : '<div class="' + P + '-note">这里没有记录，通常是因为<b>监控的模型名不是你账号里实际在用的模型</b>。到「设置」把模型列表改成你自己的（逗号分隔），保存后立刻刷新。</div>')
       + '<div class="' + P + '-note ok">抵扣顺序（官方）：<b>免费额度 &gt; 资源包 &gt; 节省计划 &gt; 按量付费</b>；实时调用自动优先用免费额度，无需手动设置。</div>'
@@ -742,7 +828,12 @@
       + '<div class="' + P + '-muted" style="margin-top:6px">这是<b>速率</b>限制（TPM/RPM），不是余额；额度类信息看「免费额度」「账户余额」两个标签。</div>'
   }
   function bssBody() {
-    var s = state || {}, b = s.bss || {}
+    var st = state || {}
+    // 多账号时先给切换条与汇总表，再给当前账号的明细
+    return accountBar(st) + accountTable(st) + bssDetail(st)
+  }
+  function bssDetail(s) {
+    var b = s.bss || {}
     if (b.code === 'DISABLED') return '<div class="' + P + '-sec">账户余额 / 代金券</div><div class="' + P + '-note">未启用。这一路走<b>阿里云 BSS OpenAPI</b>，需要一对 AK/SK（建议单建一个只读 RAM 子账号，只授 <code class="' + P + '-code">AliyunBSSReadOnlyAccess</code>）。到「设置」标签填一次即可，密钥存进 DSH 官方凭据库、不落在插件配置里。</div>'
     if (b.code === 'NO_AK') return '<div class="' + P + '-sec">账户余额 / 代金券</div><div class="' + P + '-note">' + esc(b.error) + '</div>'
     if (!b.ok) return '<div class="' + P + '-sec">账户余额 / 代金券</div><div class="' + P + '-note err">' + esc((b.errors || []).join(' / ') || '取数失败') + '</div>'
@@ -817,22 +908,72 @@
       + monitorList((state || {}).monitor)
       + '<div class="' + P + '-sec" style="margin-top:12px">手填补充 / 覆盖的模型（逗号分隔，可留空）</div>'
       + '<input class="' + P + '-in" id="' + P + '-models" value="' + esc((c.models || []).join(', ')) + '">'
-      + '<div class="' + P + '-sec" style="margin-top:12px">百炼 API Key 的凭据名（留空 = 自动发现）</div>'
-      + '<input class="' + P + '-in" id="' + P + '-keyref" placeholder="留空即可；自动发现失败时手填，如 ALIYUN_DASHSCOPE_API_KEY" value="'
-      + esc(c.apiKeyRef === 'auto' ? '' : (c.apiKeyRef || '')) + '">'
+      + accountsSection(c)
       + '<div class="' + P + '-sec" style="margin-top:12px">单价（每行一个：模型|输入|输出|缓存 —— 元/百万 token，留空则只报 token）</div>'
       + '<textarea class="' + P + '-in" id="' + P + '-prices" rows="4" placeholder="qwen3.8-flash|1.2|12|0.24">' + esc(pm) + '</textarea>'
-      + '<div class="' + P + '-sec" style="margin-top:12px">BSS 账户凭据（可选，用于账户余额/代金券；只读权限即可）</div>'
-      + '<div style="display:flex;gap:8px"><input class="' + P + '-in" id="' + P + '-akid" placeholder="AccessKeyId">'
-      + '<input class="' + P + '-in" id="' + P + '-aksec" type="password" placeholder="AccessKeySecret"></div>'
-      + '<label style="display:inline-block;margin-top:8px"><input type="checkbox" id="' + P + '-bsson" ' + (c.bss && c.bss.enabled ? 'checked' : '') + '> 启用账户余额取数</label>'
-      + '<label style="display:inline-block;margin-top:8px"><input type="checkbox" id="' + P + '-bssvh" '
+      + '<label style="display:inline-block;margin-top:10px"><input type="checkbox" id="' + P + '-bssvh" '
       + (c.bss && c.bss.hideVouchers === false ? '' : 'checked') + '> 只显示代金券（隐藏满减券）</label>'
       + '<div style="margin-top:12px"><span class="' + P + '-btn pri" data-act="save">保存设置</span> '
       + '<span class="' + P + '-btn" data-act="recheck">重新取数</span></div>'
       + '<div class="' + P + '-muted" style="margin-top:8px">配置文件 <code class="' + P + '-code">~/.dsh/bailian-balance/config.json</code>；AK/SK 写进 DSH 凭据库的 '
       + '<code class="' + P + '-code">' + esc((c.bss || {}).idRef || 'BSS_ACCESS_KEY_ID') + '</code>。</div>'
   }
+  // 设置页的账号管理：每张卡片 = 一个账号
+  // 字段含义：label 备注名 / keyRef 百炼 key / idRef+secretRef 只读 AK-SK / 两个密码框用于"填入并写入凭据库"
+  // 从设置页的账号卡片读回 accounts 数组（保存时用）
+  function readAccountsFromDom() {
+    var out = []
+    ;(document.querySelectorAll('[' + 'data-acctcard]') || []).forEach(function (card) {
+      var g = function (k) { var e = card.querySelector('[data-ak="' + k + '"]'); return e ? String(e.value || '').trim() : '' }
+      var id = card.getAttribute('data-acctcard')
+      if (!id) return
+      var idRef = g('idRef'), secRef = g('secretRef')
+      out.push({
+        id: id,
+        label: g('label') || id,
+        enabled: true,
+        keyRef: g('keyRef'),
+        // 只要填了引用名就认为该账号要查余额/券
+        bss: { enabled: !!(idRef && secRef), idRef: idRef, secretRef: secRef },
+      })
+    })
+    return out
+  }
+
+  function accountsSection(c) {
+    var list = (c && c.accounts && c.accounts.length) ? c.accounts : [{
+      id: 'main', label: '主账号', keyRef: (c && c.apiKeyRef !== 'auto' ? c.apiKeyRef : '') || '',
+      bss: { idRef: (c && c.bss && c.bss.idRef) || '', secretRef: (c && c.bss && c.bss.secretRef) || '' },
+    }]
+    var activeId = (state && state.activeAccount) || (c && c.activeAccount) || (list[0] && list[0].id) || ''
+    var h = '<div class="' + P + '-sec" style="margin-top:12px">已绑定账号（' + list.length + '）</div>'
+      + '<div class="' + P + '-note">每个账号需要：一把<b>百炼 API Key</b>（查配额）'
+      + '与一组<b>只读 AK/SK</b>（查余额与代金券，建议只授 AliyunBSSReadOnlyAccess）。'
+      + '密钥写进 DSH 凭据库，配置文件里只存引用名。<b>代金券不能跨账号合并使用。</b></div>'
+    list.forEach(function (a, i) {
+      var on = a.id === activeId
+      var bss = a.bss || {}
+      h += '<div class="' + P + '-acct' + (on ? ' on' : '') + '" data-acctcard="' + esc(a.id) + '">'
+        + '<div class="' + P + '-accthd">'
+        + '<input class="' + P + '-in" data-ak="label" value="' + esc(a.label || '') + '" placeholder="备注名" style="width:120px">'
+        + (on ? '<span class="' + P + '-badge on">当前</span>'
+          : '<span class="' + P + '-btn" data-act="acctcur" data-id="' + esc(a.id) + '">设为当前</span>')
+        + '<span class="' + P + '-btn" data-act="acctdel" data-id="' + esc(a.id) + '" title="删除该账号（只删配置，不删凭据库里的密钥）">删除</span>'
+        + '</div>'
+        + '<div class="' + P + '-acctref">'
+        + '<input class="' + P + '-in" data-ak="keyRef" style="grid-column:1/-1" value="' + esc(a.keyRef || '') + '" placeholder="百炼 key 的凭据名">'
+        + '<input class="' + P + '-in" data-ak="idRef" value="' + esc(bss.idRef || '') + '" placeholder="AK AccessKeyId 的凭据名">'
+        + '<input class="' + P + '-in" data-ak="secretRef" value="' + esc(bss.secretRef || '') + '" placeholder="AK AccessKeySecret 的凭据名">'
+        + '</div>'
+        + '<div class="' + P + '-acctsec">'
+        + '<input class="' + P + '-in" data-ak="akId" type="password" placeholder="AccessKeyId（填了就写入凭据库）">'
+        + '<input class="' + P + '-in" data-ak="akSec" type="password" placeholder="AccessKeySecret（填了就写入）">'
+        + '</div></div>'
+    })
+    h += '<div style="margin-top:10px"><span class="' + P + '-btn" data-act="accadd">+ 添加账号</span></div>'
+    return h
+  }
+
   function row(k, v) { return '<span class="' + P + '-muted">' + esc(k) + '</span><span>' + v + '</span>' }
   // 面板内提示（不用 alert/confirm/prompt，避免与宿主界面抢焦点）
   function say(msg, kind) {
@@ -851,7 +992,16 @@
   }
   function wire(node) {
     node.querySelectorAll('[data-tab]').forEach(function (n) { n.onclick = function () { tab = n.getAttribute('data-tab'); render() } })
-    node.querySelectorAll('[data-act]').forEach(function (n) { n.onclick = function () { act(n.getAttribute('data-act')) } })
+    // 用 call 把触发元素带进 act：账号删除/切换需要读 data-id
+    node.querySelectorAll('[data-act]').forEach(function (n) { n.onclick = function () { act.call(n, n.getAttribute('data-act')) } })
+    // 账号切换（data-acct，区别于表示强调色的 data-acc）
+    node.querySelectorAll('[data-acct]').forEach(function (n) {
+      n.onclick = function () {
+        var id = n.getAttribute('data-acct')
+        if (!id || id === ((state || {}).activeAccount || '')) return
+        postConfig({ activeAccount: id }).then(function () { return pull(true) })
+      }
+    })
     node.querySelectorAll('[data-acc]').forEach(function (n) {
       n.onclick = function () {
         applyAccent(n.getAttribute('data-acc'))
@@ -930,6 +1080,23 @@
       }).catch(function (e) { busy = false; say('请求失败：' + e.message, 'err') })
     }
     if (a === 'accreset') { applyAccent(ACCENT_DEFAULT); render(); return }
+    if (a === 'accadd') {
+      // 新账号：id 用时间戳后 6 位，保证唯一且可读
+      var cur = ((state && state.config) || {}).accounts || []
+      var nid = 'acc' + String(Date.now()).slice(-6)
+      var list = cur.slice()
+      list.push({ id: nid, label: '账号 ' + (list.length + 1), enabled: true, keyRef: '', bss: { enabled: false, idRef: '', secretRef: '' } })
+      return postConfig({ accounts: list, activeAccount: nid }).then(function () { return pull(true) })
+    }
+    if (a === 'acctdel') {
+      var delId = arguments.length > 1 ? arguments[1] : (this && this.getAttribute ? this.getAttribute('data-id') : '')
+      return removeAccount(delId)
+    }
+    if (a === 'acctcur') {
+      var curId = this && this.getAttribute ? this.getAttribute('data-id') : ''
+      if (!curId) return
+      return postConfig({ activeAccount: curId }).then(function () { return pull(true) })
+    }
     if (a === 'obskip' || a === 'obwizard') {
       var cw = Object.assign({}, ((state && state.config) || {}).widget || {},
         { firstRun: a === 'obskip' ? 'auto' : 'wizard' })
@@ -945,12 +1112,13 @@
       var wid = document.getElementById(P + '-width')
       var patch = {
         models: models.length ? models : DEFAULTS_MODELS, prices: prices,
-        apiKeyRef: ((document.getElementById(P + '-keyref') || {}).value || '').trim() || 'auto',
         autoDetect: !!(document.getElementById(P + '-auto') || {}).checked,
         bss: {
-          enabled: !!document.getElementById(P + '-bsson').checked,
+          // bss.enabled 现在是逐账号的（见下方 accounts），这里保留全局隐藏满减券的开关
           hideVouchers: !!(document.getElementById(P + '-bssvh') || {}).checked,
         },
+        accounts: readAccountsFromDom(),
+        activeAccount: (state && state.activeAccount) || '',
         widget: Object.assign({}, ((state && state.config) || {}).widget || {}, {
           mode: (document.getElementById(P + '-mode') || {}).value || 'sidebar',
           edge: (document.getElementById(P + '-edge') || {}).value || 'right',
@@ -960,10 +1128,17 @@
           closeOnOutside: !!(document.getElementById(P + '-outclose') || {}).checked,
         }),
       }
-      var akid = (document.getElementById(P + '-akid').value || '').trim()
-      var aksec = (document.getElementById(P + '-aksec').value || '').trim()
-      if (akid) patch.__akId = akid
-      if (aksec) patch.__akSecret = aksec
+      // 每张账号卡片里填了 AK/SK 的，配对它自己的引用名一起提交
+      var writes = []
+      ;(document.querySelectorAll('[' + 'data-acctcard]') || []).forEach(function (card) {
+        var g = function (k) { var e = card.querySelector('[data-ak="' + k + '"]'); return e ? String(e.value || '').trim() : '' }
+        var akId = g('akId'), akSec = g('akSec')
+        if (!akId && !akSec) return
+        var idRef = g('idRef') || ('BSS_ACCESS_KEY_ID_' + card.getAttribute('data-acctcard').toUpperCase())
+        var secRef = g('secretRef') || ('BSS_ACCESS_KEY_SECRET_' + card.getAttribute('data-acctcard').toUpperCase())
+        writes.push({ idRef: idRef, secretRef: secRef, akId: akId, akSec: akSec })
+      })
+      if (writes.length) patch.__akWrites = writes
       busy = true
       return postConfig(patch).then(function (j) {
         busy = false
@@ -975,6 +1150,15 @@
         return pull(true)
       })
     }
+  }
+  function removeAccount(id) {
+    if (!id) return
+    var cur = ((state && state.config) || {}).accounts || []
+    var list = cur.filter(function (a) { return a && a.id !== id })
+    if (!list.length) { say('至少保留一个账号', 'err'); return }
+    var patch = { accounts: list }
+    if (((state || {}).activeAccount || '') === id) patch.activeAccount = list[0].id
+    return postConfig(patch).then(function () { return pull(true) })
   }
   function cache0() { state = null }
 })()
