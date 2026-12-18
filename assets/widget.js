@@ -921,20 +921,35 @@
   // 设置页的账号管理：每张卡片 = 一个账号
   // 字段含义：label 备注名 / keyRef 百炼 key / idRef+secretRef 只读 AK-SK / 两个密码框用于"填入并写入凭据库"
   // 从设置页的账号卡片读回 accounts 数组（保存时用）
+  // 读一张账号卡片。这里是「保存配置」与「写入密钥」**唯一**的取值来源：
+  // 只贴 AK/SK 不填引用名时，两边必须用同一个自动生成的引用名，
+  // 否则会出现「密钥写进了 A、配置指向空」这种最难查的状态（0.4.0 就是这样）。
+  function cardValues(card) {
+    var g = function (k) { var e = card.querySelector('[data-ak="' + k + '"]'); return e ? String(e.value || '').trim() : '' }
+    var id = card.getAttribute('data-acctcard') || ''
+    var akId = g('akId'), akSec = g('akSec')
+    var up = id.toUpperCase().replace(/[^A-Z0-9]/g, '')
+    // 没填引用名但贴了密钥 → 按账号 id 派生一个稳定的引用名
+    var idRef = g('idRef') || (akId ? ('BSS_ACCESS_KEY_ID_' + up) : '')
+    var secRef = g('secretRef') || (akSec ? ('BSS_ACCESS_KEY_SECRET_' + up) : '')
+    return {
+      id: id, label: g('label') || id, keyRef: g('keyRef'),
+      idRef: idRef, secRef: secRef, akId: akId, akSec: akSec,
+    }
+  }
+
   function readAccountsFromDom() {
     var out = []
     ;(document.querySelectorAll('[' + 'data-acctcard]') || []).forEach(function (card) {
-      var g = function (k) { var e = card.querySelector('[data-ak="' + k + '"]'); return e ? String(e.value || '').trim() : '' }
-      var id = card.getAttribute('data-acctcard')
-      if (!id) return
-      var idRef = g('idRef'), secRef = g('secretRef')
+      var v = cardValues(card)
+      if (!v.id) return
       out.push({
-        id: id,
-        label: g('label') || id,
+        id: v.id,
+        label: v.label,
         enabled: true,
-        keyRef: g('keyRef'),
-        // 只要填了引用名就认为该账号要查余额/券
-        bss: { enabled: !!(idRef && secRef), idRef: idRef, secretRef: secRef },
+        keyRef: v.keyRef,
+        // 两个引用名都有（含自动派生）才算启用余额取数
+        bss: { enabled: !!(v.idRef && v.secRef), idRef: v.idRef, secretRef: v.secRef },
       })
     })
     return out
@@ -1131,12 +1146,10 @@
       // 每张账号卡片里填了 AK/SK 的，配对它自己的引用名一起提交
       var writes = []
       ;(document.querySelectorAll('[' + 'data-acctcard]') || []).forEach(function (card) {
-        var g = function (k) { var e = card.querySelector('[data-ak="' + k + '"]'); return e ? String(e.value || '').trim() : '' }
-        var akId = g('akId'), akSec = g('akSec')
-        if (!akId && !akSec) return
-        var idRef = g('idRef') || ('BSS_ACCESS_KEY_ID_' + card.getAttribute('data-acctcard').toUpperCase())
-        var secRef = g('secretRef') || ('BSS_ACCESS_KEY_SECRET_' + card.getAttribute('data-acctcard').toUpperCase())
-        writes.push({ idRef: idRef, secretRef: secRef, akId: akId, akSec: akSec })
+        // 与 readAccountsFromDom 共用同一套取值，保证「写进去的引用名」= 「配置指向的引用名」
+        var v = cardValues(card)
+        if (!v.akId && !v.akSec) return
+        writes.push({ idRef: v.idRef, secretRef: v.secRef, akId: v.akId, akSec: v.akSec })
       })
       if (writes.length) patch.__akWrites = writes
       busy = true
